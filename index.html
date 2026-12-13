@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ScanMeal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Firebase (نفس الإصدار المستخدم في التطبيق) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <!-- جديد: Firebase Functions (عشان نكلم الـ AI) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+</head>
+
+<body class="public">
+
+    <header class="top">
+        <a class="logo" href="#s01">Scan<b>Meal</b></a>
+        <nav>
+            <a href="#s01" data-t="Home|الرئيسية"></a>
+            <a href="#s03" data-t="Login|دخول"></a>
+            <button class="btn alt" onclick="toggleLang()">EN / عربي</button>
+        </nav>
+    </header>
+
+    <div class="layout">
+        <aside class="side">
+            <div id="side-user">
+                <a href="#s06" data-t="Dashboard|الرئيسية"></a>
+                <a href="#s10" data-t="Scan Meal|تحليل وجبة"></a>
+                <a href="#s16" data-t="Meal History|سجل الوجبات"></a>
+                <a href="#s18" data-t="Daily Nutrition|التغذية اليومية"></a>
+                <a href="#s19" data-t="Analytics|الإحصائيات"></a>
+                <a href="#s21" data-t="Meal Planner|مخطط الوجبات"></a>
+                <a href="#s08" data-t="Daily Goals|الأهداف"></a>
+                <a href="#s07" data-t="Nutrition Profile|ملفي الغذائي"></a>
+                <a href="#s23" data-t="My Profile|حسابي"></a>
+                <a href="#s24" data-t="Settings|الإعدادات"></a>
+                <a href="#s25" data-t="Help|المساعدة"></a>
+                <a href="#s03" onclick="logout()" data-t="Log out|خروج"></a>
+            </div>
+        </aside>
+
+        <main>
+            <p class="sample"
+                data-t="Demo project. All data is sample data. Not medical advice.|مشروع تجريبي. كل البيانات Sample وليست نصيحة طبية.">
+            </p>
+
+            <div class="note err" id="app-msg" hidden></div>
+
+            <!-- 01 Landing -->
+            <section class="screen" id="s01">
+                <div class="hero">
+                    <h1 data-t="Understand every bite.|افهم كل لقمة."></h1>
+                    <p class="sub"
+                        data-t="Scan your meal. See calories and nutrition in seconds.|صوّر وجبتك وشوف السعرات والتغذية في ثواني.">
+                    </p>
+                    <a class="btn big" href="#s02" data-t="Get Started|ابدأ الآن"></a>
+                    <a class="btn alt" href="#s03" data-t="Login|تسجيل الدخول"></a>
+                </div>
+                <div class="grid">
+                    <div class="card">
+                        <h3 data-t="1. Take a photo|١. صوّر الوجبة"></h3>
+                    </div>
+                    <div class="card">
+                        <h3 data-t="2. AI finds the foods|٢. الذكاء الاصطناعي يتعرف على الأكل"></h3>
+                    </div>
+                    <div class="card">
+                        <h3 data-t="3. Track your day|٣. تابع يومك"></h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 02 Sign Up (إنشاء حساب في Firebase Auth) -->
+            <section class="screen" id="s02">
+                <form class="form card" onsubmit="signUp(event)">
+                    <h2 data-t="Create your account|إنشاء حساب"></h2>
+                    <label data-t="Full name|الاسم الكامل"></label><input id="su-name" required>
+                    <label data-t="Email|البريد الإلكتروني"></label><input id="su-email" type="email" required>
+                    <label data-t="Password|كلمة المرور"></label><input id="su-pw" type="password" minlength="6"
+                        required>
+                    <label data-t="Confirm password|تأكيد كلمة المرور"></label><input id="su-pw2" type="password"
+                        required>
+                    <label><input type="checkbox" required style="width:auto"> <span
+                            data-t="I accept the terms|أوافق على الشروط"></span></label>
+                    <div class="note err" id="su-msg" hidden></div>
+                    <button class="btn" data-t="Create account|إنشاء الحساب"></button>
+                    <p><a href="#s03" data-t="Already have an account? Login|عندك حساب؟ سجل دخول"></a></p>
+                </form>
+            </section>
+
+            <!-- 03 Login (Firebase Auth) -->
+            <section class="screen" id="s03">
+                <form class="form card" onsubmit="logIn(event)">
+                    <h2 data-t="Login|تسجيل الدخول"></h2>
+                    <label data-t="Email|البريد الإلكتروني"></label><input id="li-email" type="email" required>
+                    <label data-t="Password|كلمة المرور"></label><input id="li-pw" type="password" required>
+                    <label><input id="li-remember" type="checkbox" checked style="width:auto"> <span
+                            data-t="Remember me|تذكرني"></span></label>
+                    <div class="note err" id="li-msg" hidden></div>
+                    <button class="btn" data-t="Login|دخول"></button>
+                    <p><a href="#s04" data-t="Forgot password?|نسيت كلمة المرور؟"></a> · <a href="#s02"
+                            data-t="Create account|إنشاء حساب"></a></p>
+                </form>
+            </section>
+
+            <!-- 04 Forgot Password (بيبعت إيميل استعادة من Firebase) -->
+            <section class="screen" id="s04">
+                <form class="form card" onsubmit="resetPw(event)">
+                    <h2 data-t="Forgot your password?|نسيت كلمة المرور؟"></h2>
+                    <label data-t="Email|البريد الإلكتروني"></label><input id="fp-email" type="email" required>
+                    <div class="note" id="fp-msg" hidden></div>
+                    <button class="btn" data-t="Send reset link|أرسل الرابط"></button>
+                    <a class="btn alt" href="#s03" data-t="Back to login|رجوع"></a>
+                </form>
+            </section>
+
+            <!-- 05 Personal Setup (بيتحفظ في users/{uid}) -->
+            <section class="screen" id="s05">
+                <form class="form card" onsubmit="saveSetup(event)">
+                    <h2 data-t="Personal setup|إعداد ملفك الغذائي"></h2>
+                    <!-- جديد: الجنس (لازم لحساب السعرات) -->
+                    <label data-t="Sex|الجنس"></label>
+                    <select id="sp-sex">
+                        <option value="female" data-t="Female|أنثى"></option>
+                        <option value="male" data-t="Male|ذكر"></option>
+                    </select>
+                    <label data-t="Age|العمر"></label><input id="sp-age" type="number" min="5" max="110" required>
+                    <label data-t="Height (cm)|الطول (سم)"></label><input id="sp-height" type="number" required>
+                    <label data-t="Weight (kg)|الوزن (كجم)"></label><input id="sp-weight" type="number" required>
+                    <label data-t="Activity level|مستوى النشاط"></label>
+                    <select id="sp-activity">
+                        <option value="low" data-t="Low (mostly sitting)|منخفض (قاعد أغلب اليوم)"></option>
+                        <option value="medium" data-t="Medium (exercise 3-5 days)|متوسط (رياضة 3-5 أيام)"></option>
+                        <option value="high" data-t="High (exercise 6-7 days)|عالي (رياضة 6-7 أيام)"></option>
+                    </select>
+                    <label data-t="Goal|الهدف"></label>
+                    <select id="sp-goal">
+                        <option value="maintain" data-t="Maintain weight|تثبيت الوزن"></option>
+                        <option value="lose" data-t="Lose weight|إنقاص الوزن"></option>
+                        <option value="gain" data-t="Gain weight|زيادة الوزن"></option>
+                        <option value="healthier" data-t="Eat healthier|أكل صحي أكتر"></option>
+                    </select>
+                    <label data-t="Allergies|الحساسية"></label><input id="sp-allergy">
+                    <div class="note"
+                        data-t="Your daily calorie goal is calculated from these numbers. For tracking only, not a medical diagnosis.|هدف السعرات اليومي بيتحسب من الأرقام دي. للمتابعة فقط، وليس تشخيصًا طبيًا.">
+                    </div>
+                    <button class="btn" data-t="Continue|متابعة"></button>
+                    <a class="btn alt" href="#s06" data-t="Skip|تخطي"></a>
+                </form>
+            </section>
+
+            <!-- 06 Dashboard (الترحيب بالاسم المسجل) -->
+            <section class="screen" id="s06">
+                <h2><span data-t="Welcome back,|أهلًا بعودتك،"></span> <span id="user-name"></span></h2>
+                <!-- جديد: تنبيه لو لسه مدخلتش بياناتها -->
+                <div class="note" id="goal-hint" hidden>
+                    <span
+                        data-t="Complete your profile to get a calorie goal that fits you.|كمّل ملفك عشان نحسبلك هدف سعرات مناسب ليك."></span>
+                    <a href="#s05" data-t="Complete now|كمّل دلوقتي"></a>
+                </div>
+                <div class="grid">
+                    <div class="card">
+                        <div class="stat js-goal"></div><span data-t="Daily goal (kcal)|هدف السعرات"></span>
+                    </div>
+                    <div class="card">
+                        <div class="stat js-eaten"></div><span data-t="Eaten|المستهلك"></span>
+                    </div>
+                    <div class="card">
+                        <div class="stat js-left"></div><span data-t="Remaining|المتبقي"></span>
+                    </div>
+                </div>
+                <div class="grid">
+                    <div class="card">
+                        <h3 data-t="Protein|بروتين"></h3>
+                        <div class="bar"><i id="bar-p" style="width:0"></i></div>
+                        <h3 data-t="Carbs|كربوهيدرات"></h3>
+                        <div class="bar"><i id="bar-c" style="width:0"></i></div>
+                        <h3 data-t="Fat|دهون"></h3>
+                        <div class="bar"><i id="bar-f" style="width:0"></i></div>
+                    </div>
+                    <div class="card">
+                        <h3 data-t="Calories this week|السعرات هذا الأسبوع"></h3><canvas id="c-dash"></canvas>
+                    </div>
+                </div>
+                <a class="btn big" href="#s10" data-t="Scan new meal|حلل وجبة جديدة"></a>
+                <a class="btn alt" href="#s16" data-t="Add a meal manually|أضف وجبة يدويًا"></a>
+                <h3 style="margin-top:1rem" data-t="Latest meals|آخر الوجبات"></h3>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th data-t="Food|الأكل"></th>
+                                <th data-t="Rating|التقييم"></th>
+                                <th data-t="Calories|السعرات"></th>
+                                <th data-t="Date|التاريخ"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbl-recent"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 07 Nutrition Profile (بيتقرا من users/{uid}) -->
+            <section class="screen" id="s07">
+                <h2 data-t="My nutrition profile|ملفي الغذائي"></h2>
+                <div class="grid">
+                    <div class="card" id="pv-body"></div>
+                    <div class="card"><span data-t="Goal|الهدف"></span>: <span id="pv-goal"></span></div>
+                    <div class="card"><span data-t="Activity level|مستوى النشاط"></span>: <span id="pv-act"></span>
+                    </div>
+                    <div class="card"><span data-t="Allergies|الحساسية"></span>: <span id="pv-allergy"></span></div>
+                </div>
+                <a class="btn" href="#s05" data-t="Edit profile|تعديل الملف"></a>
+            </section>
+
+            <!-- 08 Daily Goals (بتتحفظ في users/{uid}.goals) -->
+            <section class="screen" id="s08">
+                <form class="form card" onsubmit="saveGoals(event)">
+                    <h2 data-t="Daily goals|الأهداف اليومية"></h2>
+                    <label data-t="Calories|السعرات"></label><input id="g-cal" type="number" min="800" max="6000">
+                    <label data-t="Protein (g)|بروتين (جم)"></label><input id="g-p" type="number" min="0">
+                    <label data-t="Carbs (g)|كربوهيدرات (جم)"></label><input id="g-c" type="number" min="0">
+                    <label data-t="Fat (g)|دهون (جم)"></label><input id="g-f" type="number" min="0">
+                    <div class="note" id="g-msg" hidden></div>
+                    <button class="btn" data-t="Save changes|حفظ التغييرات"></button>
+                    <!-- جديد -->
+                    <button type="button" class="btn alt" onclick="applyAutoGoals()"
+                        data-t="Calculate from my profile|احسب من بياناتي"></button>
+                </form>
+            </section>
+
+            <!-- 10 Scan Meal (صورة أو كتابة) -->
+            <section class="screen" id="s10">
+                <h2 data-t="Scan your meal|حلل وجبتك"></h2>
+                <div class="card">
+                    <p class="sub" data-t="Use a clear photo from above, in good light.|صوّر من فوق وفي إضاءة كويسة.">
+                    </p>
+                    <input type="file" accept="image/*" id="file">
+                    <label data-t="Or describe your meal (optional)|أو اكتب وصف الوجبة (اختياري)"></label>
+                    <textarea id="sc-text" rows="3" maxlength="500"
+                        placeholder="2 boiled eggs and 2 slices of toast / ٢ بيض مسلوق و٢ توست"></textarea>
+                    <label data-t="Portion size|حجم الحصة"></label>
+                    <select id="sc-portion">
+                        <option value="" data-t="Auto|تلقائي"></option>
+                        <option value="small" data-t="Small|صغيرة"></option>
+                        <option value="medium" data-t="Medium|متوسطة"></option>
+                        <option value="large" data-t="Large|كبيرة"></option>
+                    </select>
+                    <div class="note err" id="sc-msg" hidden></div>
+                    <button type="button" class="btn" onclick="goPreview()" data-t="Next|التالي"></button>
+                </div>
+            </section>
+
+            <!-- 11 Image Preview -->
+            <section class="screen" id="s11">
+                <h2 data-t="Image preview|معاينة الصورة"></h2>
+                <div class="card">
+                    <img id="preview" alt="" hidden style="max-width:100%;border-radius:12px">
+                    <p id="preview-text"></p>
+                </div>
+                <a class="btn alt" href="#s10" data-t="Change image|غيّر الصورة"></a>
+                <button type="button" class="btn" onclick="startAnalysis()" data-t="Analyze meal|حلل الوجبة"></button>
+            </section>
+
+            <!-- 12 Analyzing -->
+            <section class="screen" id="s12">
+                <div class="card hero">
+                    <div class="spin"></div>
+                    <h2 data-t="Analyzing your meal...|بنحلل وجبتك..."></h2>
+                    <p class="sub" data-t="This takes a few seconds.|ده بياخد ثواني."></p>
+                    <div class="note err" id="an-msg" hidden></div>
+                    <a class="btn alt" id="an-back" href="#s10" hidden data-t="Try again|جرّب تاني"></a>
+                </div>
+            </section>
+
+            <!-- 13 Food Recognition (الأكل المكتشف - قابل للتعديل) -->
+            <section class="screen" id="s13">
+                <h2 data-t="Detected foods|الأكل المكتشف"></h2>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th data-t="Food|الأكل"></th>
+                                <th data-t="Amount (g)|الكمية (جم)"></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbl-foods"></tbody>
+                    </table>
+                    <button type="button" class="btn alt" onclick="addFood()" data-t="+ Add food|+ أضف أكلة"></button>
+                </div>
+                <div class="note err" id="fd-msg" hidden></div>
+                <button type="button" class="btn" onclick="confirmFoods()"
+                    data-t="Confirm ingredients|تأكيد المكونات"></button>
+            </section>
+
+            <!-- 14 Analysis Results -->
+            <section class="screen" id="s14">
+                <h2 data-t="Analysis results|نتائج التحليل"></h2>
+                <div class="grid">
+                    <div class="card">
+                        <div class="stat" id="r-kcal">0</div>kcal
+                    </div>
+                    <div class="card">
+                        <div class="stat" id="r-p">0 g</div><span data-t="Protein|بروتين"></span>
+                    </div>
+                    <div class="card">
+                        <div class="stat" id="r-c">0 g</div><span data-t="Carbs|كربوهيدرات"></span>
+                    </div>
+                    <div class="card">
+                        <div class="stat" id="r-f">0 g</div><span data-t="Fat|دهون"></span>
+                    </div>
+                </div>
+                <div class="note" id="r-note" hidden></div>
+                <div class="note err" id="rs-msg" hidden></div>
+                <a class="btn alt" href="#s15" data-t="Detailed nutrition|تفاصيل التغذية"></a>
+                <a class="btn alt" href="#s13" data-t="Edit ingredients|تعديل المكونات"></a>
+                <button type="button" class="btn" onclick="saveAnalyzed()" data-t="Save meal|احفظ الوجبة"></button>
+                <a class="btn alt" href="#s10" data-t="Analyze another|حلل وجبة تانية"></a>
+            </section>
+
+            <!-- 15 Detailed Nutrition -->
+            <section class="screen" id="s15">
+                <h2 data-t="Detailed nutrition|التفاصيل الغذائية"></h2>
+                <div class="card">
+                    <table>
+                        <tr>
+                            <td data-t="Fiber|ألياف"></td>
+                            <td id="r-fiber">0 g</td>
+                        </tr>
+                        <tr>
+                            <td data-t="Sugar|سكر"></td>
+                            <td id="r-sugar">0 g</td>
+                        </tr>
+                        <tr>
+                            <td data-t="Sodium|صوديوم"></td>
+                            <td id="r-sodium">0 mg</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="note"
+                    data-t="Values are AI estimates, not exact measurements.|القيم دي تقديرات من الـ AI وليست قياسات دقيقة.">
+                </div>
+                <a class="btn alt" href="#s14" data-t="Back|رجوع"></a>
+            </section>
+
+            <!-- 16 Meal History -->
+            <section class="screen" id="s16">
+                <h2 data-t="Meal history|سجل الوجبات"></h2>
+                <form class="card" style="margin-bottom:1rem" onsubmit="addMeal(event)">
+                    <h3 data-t="Add a meal you ate|أضف وجبة أكلتها"></h3>
+                    <!-- جديد: كتابة حرة والـ AI يحسب -->
+                    <label data-t="Describe it and let AI calculate|اكتب الوجبة والـ AI يحسبها"></label>
+                    <textarea id="ai-text" rows="2" maxlength="500"
+                        placeholder="2 boiled eggs and 2 slices of toast / ٢ بيض مسلوق و٢ توست"></textarea>
+                    <button type="button" class="btn alt" onclick="aiFill()"
+                        data-t="Calculate with AI|احسب بالـ AI"></button>
+                    <label data-t="Meal name|اسم الوجبة"></label><input id="am-name" required maxlength="80">
+                    <div class="grid" style="margin-top:.5rem">
+                        <div><label data-t="Calories (kcal)|السعرات"></label><input id="am-k" type="number" min="0"
+                                required></div>
+                        <div><label data-t="Protein (g)|بروتين (جم)"></label><input id="am-p" type="number" min="0"
+                                step="0.1"></div>
+                        <div><label data-t="Carbs (g)|كربوهيدرات (جم)"></label><input id="am-c" type="number" min="0"
+                                step="0.1"></div>
+                        <div><label data-t="Fat (g)|دهون (جم)"></label><input id="am-f" type="number" min="0"
+                                step="0.1"></div>
+                        <div><label data-t="Fiber (g)|ألياف (جم)"></label><input id="am-i" type="number" min="0"
+                                step="0.1"></div>
+                    </div>
+                    <div class="note" id="am-msg" hidden></div>
+                    <button class="btn" data-t="Save meal|احفظ الوجبة"></button>
+                </form>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th data-t="Food|الأكل"></th>
+                                <th data-t="Rating|التقييم"></th>
+                                <th data-t="Calories|السعرات"></th>
+                                <th data-t="Date|التاريخ"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbl-history"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 18 Daily Nutrition -->
+            <section class="screen" id="s18">
+                <h2 data-t="Daily nutrition|التغذية اليومية"></h2>
+                <div class="grid" style="margin-top:1rem">
+                    <div class="card">
+                        <div class="stat js-eaten"></div><span data-t="Eaten|المستهلك"></span>
+                    </div>
+                    <div class="card">
+                        <div class="stat js-left"></div><span data-t="Remaining|المتبقي"></span>
+                    </div>
+                </div>
+                <div class="card"><canvas id="c-daily"></canvas></div>
+                <a class="btn" href="#s08" data-t="Daily goals|الأهداف اليومية"></a>
+            </section>
+
+            <!-- 19 Analytics -->
+            <section class="screen" id="s19">
+                <h2 data-t="Nutrition analytics|الإحصائيات"></h2>
+                <select id="an-range" style="max-width:220px" onchange="drawVisibleCharts()">
+                    <option value="7" data-t="This week|هذا الأسبوع"></option>
+                    <option value="30" data-t="This month|هذا الشهر"></option>
+                </select>
+                <div class="card" style="margin-top:1rem"><canvas id="c-an"></canvas></div>
+            </section>
+
+            <!-- 21 Meal Planner (بيتحفظ في users/{uid}/plan) -->
+            <section class="screen" id="s21">
+                <h2 data-t="Meal planner|مخطط الوجبات"></h2>
+                <div class="card" style="overflow-x:auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th data-t="Breakfast|فطار"></th>
+                                <th data-t="Lunch|غدا"></th>
+                                <th data-t="Dinner|عشا"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="plan-body"></tbody>
+                    </table>
+                </div>
+                <form class="form card" style="margin-top:1rem" onsubmit="addPlan(event)">
+                    <h3 data-t="Add to plan|أضف للمخطط"></h3>
+                    <label data-t="Day|اليوم"></label>
+                    <select id="pl-day">
+                        <option value="0" data-t="Saturday|السبت"></option>
+                        <option value="1" data-t="Sunday|الأحد"></option>
+                        <option value="2" data-t="Monday|الاثنين"></option>
+                        <option value="3" data-t="Tuesday|الثلاثاء"></option>
+                        <option value="4" data-t="Wednesday|الأربعاء"></option>
+                        <option value="5" data-t="Thursday|الخميس"></option>
+                        <option value="6" data-t="Friday|الجمعة"></option>
+                    </select>
+                    <label data-t="Meal type|نوع الوجبة"></label>
+                    <select id="pl-slot">
+                        <option value="breakfast" data-t="Breakfast|فطار"></option>
+                        <option value="lunch" data-t="Lunch|غدا"></option>
+                        <option value="dinner" data-t="Dinner|عشا"></option>
+                    </select>
+                    <label data-t="Food name|اسم الأكل"></label><input id="pl-name" required maxlength="80">
+                    <div class="note" id="pl-msg" hidden></div>
+                    <button class="btn" data-t="Add meal|أضف وجبة"></button>
+                </form>
+            </section>
+
+            <!-- 23 My Profile -->
+            <section class="screen" id="s23">
+                <form class="form card" onsubmit="saveProfile(event)">
+                    <h2 data-t="My profile|حسابي"></h2>
+                    <label data-t="Name|الاسم"></label><input id="pf-name" required>
+                    <label data-t="Email|البريد"></label><input id="pf-email" readonly>
+                    <label data-t="Weight (kg)|الوزن (كجم)"></label><input id="pf-weight" type="number">
+                    <div class="note" id="pf-msg" hidden></div>
+                    <button class="btn" data-t="Save changes|حفظ التغييرات"></button>
+                    <button type="button" class="btn alt" onclick="changePw()"
+                        data-t="Change password|تغيير كلمة المرور"></button>
+                </form>
+            </section>
+
+            <!-- 24 Settings -->
+            <section class="screen" id="s24">
+                <h2 data-t="Settings|الإعدادات"></h2>
+                <div class="card"><label data-t="Language|اللغة"></label><button class="btn alt"
+                        onclick="toggleLang()">EN / عربي</button>
+                </div>
+                <a class="btn" href="#s03" onclick="logout()" data-t="Log out|تسجيل الخروج"></a>
+            </section>
+
+            <!-- 25 Help & Support -->
+            <section class="screen" id="s25">
+                <h2 data-t="Help & support|المساعدة والدعم"></h2>
+                <div class="card">
+                    <h3 data-t="How do I scan a meal?|إزاي أحلل وجبة؟"></h3>
+                    <p data-t="Take a clear photo from above, then confirm the foods.|صوّر من فوق ثم أكّد الأكل."></p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+    <script src="firebase-config.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
